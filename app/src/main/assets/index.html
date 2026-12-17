@@ -99,7 +99,7 @@ header.hero .in{max-width:640px;margin:0 auto}
 <div id="list"><p class="note">Загружаю программу…</p></div>
 <p id="state" class="note"></p>
 <div id="plan"></div>
-<div class="foot"><button class="ghost" id="toEdit">Изменить программу</button><button class="ghost" id="toRem">Напоминания</button></div>
+<div class="foot"><button class="ghost" id="toEdit">Изменить программу</button><button class="ghost" id="toRem">Напоминания</button><button class="ghost" id="refresh">Обновить</button></div>
 <section class="step" id="rem" hidden>
 <h2>Напоминания</h2>
 <p class="note" style="margin:6px 0">Уведомление в это время каждый день.</p>
@@ -317,10 +317,12 @@ async function pull(){
     note('');}catch(e){if(!program){try{const r2=await fetch('program.json');program=await r2.json();LS.set('kp_program',program)}catch(e2){}}note('Нет интернета: показываю сохранённую программу.')}
   loaded=true;if(!E)render();
 }
-async function checkUpdate(){
+window.onUpd=t=>{const b=$('updGo');if(b){b.textContent=t;if(/Не получилось|Открываю/.test(t))b.disabled=false}};
+async function checkUpdate(manual){
   try{if(!AN)return;const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
-    if(+v.versionCode>+AN.versionCode()){$('upd').innerHTML='<section class="step now"><h2>Есть новая версия приложения</h2><p class="note">'+esc(v.notes||'')+'</p><div class="row"><button class="go" id="updGo">Скачать</button></div></section>';
-      $('updGo').onclick=()=>AN.openUrl(String(v.url||''))}}catch(e){}
+    if(+v.versionCode>+AN.versionCode()){$('upd').innerHTML='<section class="step now"><h2>Есть новая версия приложения</h2><p class="note">'+esc(v.notes||'')+'</p><div class="row"><button class="go" id="updGo">Обновить приложение</button></div></section>';
+      $('updGo').onclick=()=>{$('updGo').disabled=true;(AN.installUpdate?AN.installUpdate(String(v.url||'')):AN.openUrl(String(v.url||'')))}}
+    else if(manual)note('Установлена последняя версия приложения.')}catch(e){}
 }
 /* reminders */
 const remDef={mOn:false,m:'07:00',eOn:false,e:'22:30'};
@@ -332,6 +334,7 @@ if(!LS.get('kp_rem_init')){LS.set('kp_rem_init',1);try{AN&&AN.setReminders(JSON.
 render();
 setInterval(()=>{if(!R&&!E)render()},60000);
 pull();checkUpdate();
+$('refresh').onclick=async()=>{note('Проверяю…');await pull();await checkUpdate(true);if(!$('state').textContent||$('state').textContent==='Проверяю…')note('Программа обновлена.')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!R&&!E)pull()}});
 }
 </script>

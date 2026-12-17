@@ -19,6 +19,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
+import androidx.core.content.FileProvider
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import org.json.JSONObject
 
 class MainActivity : Activity() {
@@ -71,6 +75,8 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
+    private fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
+
     inner class Bridge {
         @JavascriptInterface fun keepScreen(on: Boolean) = runOnUiThread {
             if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -95,6 +101,41 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun versionCode(): Int =
             packageManager.getPackageInfo(packageName, 0).let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode.toInt() else @Suppress("DEPRECATION") it.versionCode }
+        @JavascriptInterface fun installUpdate(url: String) {
+            if (!url.startsWith("https://github.com/princelemonsb/practices-app/")) return
+            Thread {
+                try {
+                    js("onUpd('Скачиваю…')")
+                    var u = URL(url); var c: HttpURLConnection
+                    var hops = 0
+                    while (true) {
+                        c = u.openConnection() as HttpURLConnection
+                        c.instanceFollowRedirects = false; c.connectTimeout = 15000; c.readTimeout = 30000
+                        val code = c.responseCode
+                        if (code in 300..399 && hops++ < 5) { u = URL(u, c.getHeaderField("Location")); c.disconnect(); continue }
+                        if (code != 200) throw Exception("HTTP $code")
+                        break
+                    }
+                    val dir = File(cacheDir, "upd").apply { mkdirs() }
+                    val f = File(dir, "practices.apk")
+                    val total = c.contentLengthLong
+                    c.inputStream.use { inp -> f.outputStream().use { out ->
+                        val buf = ByteArray(65536); var n: Int; var got = 0L; var last = -1L
+                        while (inp.read(buf).also { n = it } > 0) {
+                            out.write(buf, 0, n); got += n
+                            if (total > 0) { val p = got * 100 / total; if (p / 10 != last / 10) { last = p; js("onUpd('Скачиваю… $p%')") } }
+                        }
+                    } }
+                    js("onUpd('Открываю установку…')")
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "app.practices.files", f)
+                    val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runOnUiThread { startActivity(i) }
+                } catch (e: Exception) {
+                    js("onUpd('Не получилось скачать. Проверь интернет и нажми ещё раз.')")
+                }
+            }.start()
+        }
         @JavascriptInterface fun openUrl(url: String) {
             if (url.startsWith("https://")) runOnUiThread { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         }
