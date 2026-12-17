@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Утренние практики</title>
+<meta name="x-search" content="Мобильное приложение для ежедневных практик: шаги дня по времени (утро, день, вечер), у каждого кнопка «Старт» с обратным отсчётом и сигналом в конце, крупные фразы перед глазами. Отметки «сделано сегодня» и серия дней подряд. Программу можно редактировать: шаги, фразы, минуты. Похоже на трекер привычек с таймером медитации.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7ef,#141632);--card:light-dark(#ffffff,#1f2247);--ink:light-dark(#1a1b33,#f4f1ff);--mute:light-dark(#5d5f7a,#b4b3d6);--acc:#ff7a2f;--acc2:light-dark(#2b2f6b,#ffd27a);--ok:light-dark(#1f8a4c,#5fd895);--line:light-dark(#eadfd3,#2f3363)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+header.hero{background:linear-gradient(170deg,#2b2f6b 0%,#5a3a7a 55%,#ff7a2f 130%);color:#fff;padding:22px 16px 26px}
+header.hero .in{max-width:640px;margin:0 auto}
+.hero h1{font-size:34px;line-height:1.05;margin:0 0 6px;font-weight:700}
+.hero p{margin:0;opacity:.9}
+.stats{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.14);border-radius:16px;padding:10px 14px;flex:1 1 120px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:14px;opacity:.9}
+.slot{margin:22px 0 8px;font-size:15px;color:var(--mute);font-weight:500}
+.step{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.step.now{border-color:var(--acc)}
+.step.done{opacity:.75}
+.step h2{margin:0;font-size:21px;line-height:1.2}
+.when{color:var(--mute);font-size:15px;margin:4px 0 10px}
+.ph{font-size:18px;font-weight:500;color:var(--acc2);margin:2px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.go{background:var(--acc);color:#fff;font-size:19px;flex:1 1 160px;min-height:56px}
+.ghost{background:transparent;border:2px solid var(--line)}
+.tick{background:transparent;border:2px solid var(--line);min-width:56px}
+.step.done .tick{background:var(--ok);border-color:var(--ok);color:#fff}
+.badge{font-size:14px;color:var(--ok);font-weight:500}
+.src{font-size:13px;color:var(--mute);margin-top:8px}
+.note{font-size:14px;color:var(--mute);margin:14px 0}
+.week{display:flex;gap:6px;margin-top:14px}
+.week i{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.22)}
+.week i.y{background:#ffd27a}
+/* run */
+#run{position:fixed;inset:0;background:#141632;color:#fff;display:none;flex-direction:column;padding:18px 18px 22px;z-index:5;overflow:auto}
+#run.on{display:flex}
+#run .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#run .top button{background:rgba(255,255,255,.12);color:#fff}
+#run .part{font-size:16px;opacity:.8;margin-top:10px}
+#run .clock{font-size:76px;font-weight:700;line-height:1;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+#run .bar{height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
+#run .bar i{display:block;height:100%;width:0;background:var(--acc)}
+#run .lines{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px 0}
+#run .lines p{margin:0;font-size:clamp(30px,8.5vw,46px);line-height:1.15;font-weight:700;color:#ffd27a}
+#run .lines p.s{font-size:clamp(20px,5.5vw,28px);color:#fff;font-weight:500}
+#run .hint{font-size:17px;opacity:.85;margin-bottom:12px}
+#run .ctl{display:flex;gap:10px;flex-wrap:wrap}
+#run .ctl button{flex:1 1 130px;min-height:58px;font-size:18px}
+#run .b1{background:var(--acc);color:#fff}
+#run .b2{background:rgba(255,255,255,.14);color:#fff}
+#run.fin .clock{color:#5fd895}
+/* edit */
+#edit{display:none}
+#edit.on{display:block}
+.ed{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.ed label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+.ed input,.ed textarea,.ed select{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.ed textarea{min-height:84px;resize:vertical}
+.pt{border-top:2px dashed var(--line);margin-top:14px;padding-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.sm{min-height:44px;padding:0 12px;font-size:15px;background:transparent;border:2px solid var(--line)}
+.del{color:#d4452c}
+.bar2{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;border-top:2px solid var(--line)}
+.bar2 button{flex:1}
+.save{background:var(--acc);color:#fff}
+#rem input[type=time]{font-size:18px;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);margin:6px 0 10px}
+.rr{display:flex;gap:10px;align-items:center;font-size:18px;margin-top:8px}.rr input{width:24px;height:24px}
+#msg{font-size:14px;color:var(--mute);min-height:20px;margin-top:10px}
+.foot{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.foot button{flex:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="home">
+<header class="hero"><div class="in">
+<h1>Мои практики</h1>
+<p id="today">Сегодня</p>
+<div class="stats">
+<div class="stat"><b id="streak">0</b><span>дней подряд</span></div>
+<div class="stat"><b id="prog">0 из 0</b><span>сделано сегодня</span></div>
+</div>
+<div class="week" id="week" aria-label="Последние 7 дней"></div>
+<p id="stage" style="margin:12px 0 0;font-size:15px;opacity:.95"></p>
+</div></header>
+<main class="wrap">
+<div id="list"><p class="note">Загружаю программу…</p></div>
+<p id="state" class="note"></p>
+<div id="plan"></div>
+<div class="foot"><button class="ghost" id="toEdit">Изменить программу</button><button class="ghost" id="toRem">Напоминания</button></div>
+<section class="step" id="rem" hidden>
+<h2>Напоминания</h2>
+<p class="note" style="margin:6px 0">Уведомление в это время каждый день.</p>
+<label class="rr"><input type="checkbox" id="remMOn"> Утро</label> <input type="time" id="remM" value="07:00">
+<label class="rr"><input type="checkbox" id="remEOn"> Вечер</label> <input type="time" id="remE" value="22:30">
+<div class="row"><button class="go" id="remSave">Сохранить</button></div>
+</section>
+<div id="upd"></div>
+</main>
+</div>
+
+<div id="edit" class="wrap">
+<h1 style="font-size:30px;margin:8px 0">Программа</h1>
+<p class="note">Здесь меняются шаги текущего этапа. Каждый шаг состоит из частей. У части есть минуты и фразы, по одной на строку. Первые строки показываются крупно, строки после пустой строки мельче.</p>
+<div id="eds"></div>
+<button class="ghost" id="addStep" style="width:100%">+ Добавить шаг</button>
+<div id="msg"></div>
+<div class="bar2"><button class="ghost" id="cancel">Отмена</button><button class="save" id="save">Сохранить</button></div>
+</div>
+
+<div id="run" role="dialog" aria-label="Практика">
+<div class="top"><b id="rTitle"></b><button id="rClose">Закрыть</button></div>
+<div class="part" id="rPart"></div>
+<div class="clock" id="rClock">0:00</div>
+<div class="bar"><i id="rBar"></i></div>
+<div class="lines" id="rLines"></div>
+<div class="hint" id="rHint"></div>
+<div class="ctl"><button class="b2" id="rPause">Пауза</button><button class="b1" id="rMain">Старт</button></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const SLOTS={morning:'Утро',day:'В течение дня',evening:'Вечер'};
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let program=LS.get('kp_program');   // cached copy for fast start
+let days=LS.get('kp_days')||{};      // date -> {done:{id:true}}
+let db=null, loaded=false, writing=Promise.resolve();
+
+function stages(){if(program&&Array.isArray(program.stages)&&program.stages.length)return program.stages;return [{id:'main',title:'',need:0,steps:(program&&Array.isArray(program.steps))?program.steps:[]}]}
+function stById(id){return stages().find(x=>x.id===id)}
+function fullFor(k,stg){const d=(days[k]||{}).done||{};const s=(stg&&stg.steps)||[];return s.length>0&&s.every(x=>d[x.id])}
+function countStage(stg){return Object.keys(days).filter(k=>days[k]&&days[k].stage===stg.id&&fullFor(k,stg)).length}
+function curStage(){const all=stages();const t=days[today()];if(t&&t.stage&&stById(t.stage))return stById(t.stage);for(const x of all){if(!(+x.need>0)||countStage(x)<+x.need)return x}return all[all.length-1]}
+function steps(){return curStage().steps||[]}
+function today(){return dkey(new Date())}
+function doneToday(){return (days[today()]||{}).done||{}}
+function fullDay(k){const r=days[k];return fullFor(k,(r&&r.stage&&stById(r.stage))||curStage())}
+function streak(){let n=0;const d=new Date();if(!fullDay(dkey(d)))d.setDate(d.getDate()-1);while(fullDay(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function nowSlot(){const h=new Date().getHours();return h<12?'morning':h<18?'day':'evening'}
+function mins(st){return (st.parts||[]).reduce((a,p)=>a+(+p.min||0),0)}
+function fmtMin(m){return (Math.round(m*10)/10).toString().replace('.',',')+' мин'}
+
+function render(){
+  const d=new Date();
+  $('today').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  const s=steps(),dn=doneToday();
+  $('streak').textContent=streak();
+  $('prog').textContent=s.filter(x=>dn[x.id]).length+' из '+s.length;
+  const all=stages(),cs=curStage(),ci=all.indexOf(cs);
+  $('stage').textContent=all.length>1||cs.title?('Этап '+(ci+1)+' из '+all.length+(cs.title?': '+cs.title:'')+(+cs.need>0?' · засчитано '+countStage(cs)+' из '+cs.need+' дней':'')):'';
+  $('plan').innerHTML=all.length>1?'<div class="slot">Вся программа</div>'+all.map((x,i)=>{const n=countStage(x),ph=((x.steps||[])[0]?.parts||[])[0]?.lines||[];const b=ph.findIndex(l=>!l.trim());return '<section class="step'+(x===cs?' now':'')+'"><h2>Этап '+(i+1)+(x.title?': '+esc(x.title):'')+'</h2><div class="when">'+(x===cs?'Сейчас · ':i<ci?'Пройден · ':'')+(+x.need>0?'засчитано '+n+' из '+esc(x.need)+' дней':'без срока')+'</div>'+(b<0?ph:ph.slice(0,b)).filter(l=>l.trim()).map(l=>'<p class="ph">'+esc(l)+'</p>').join('')+(x.note?'<div class="src">'+esc(x.note)+'</div>':'')+'</section>'}).join(''):'';
+  let w='';for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);w+='<i class="'+(fullDay(dkey(x))?'y':'')+'" title="'+dkey(x)+'"></i>'}
+  $('week').innerHTML=w;
+  if(!s.length){$('list').innerHTML='<p class="note">'+(loaded?'Программа пока пустая. Нажми «Изменить программу», чтобы добавить шаги.':'Загружаю программу…')+'</p>';return}
+  const slot=nowSlot();const first=s.find(x=>x.slot===slot&&!dn[x.id]);
+  let html='',last='';
+  const tasks=((program&&Array.isArray(program.tasks))?program.tasks:[]).filter(t=>t&&t.stage===curStage().id&&!t.done);
+  tasks.forEach(t=>{html+='<section class="step now" style="border-style:dashed"><h2>Задание</h2><p style="margin:6px 0 0">'+esc(t.text)+'</p>'+(t.src?'<div class="src">'+esc(t.src)+'</div>':'')+'</section>'});
+  s.forEach((st,i)=>{
+    if(st.slot!==last){html+='<div class="slot">'+esc(SLOTS[st.slot]||'Шаги')+'</div>';last=st.slot}
+    const ok=!!dn[st.id];
+    const lines=(st.parts||[]).flatMap(p=>{const a=p.lines||[];const b=a.findIndex(l=>!l.trim());return (b<0?a:a.slice(0,b)).filter(l=>l.trim())}).slice(0,3);
+    html+='<section class="step'+(ok?' done':'')+(first===st?' now':'')+'">'+
+      '<h2>'+esc(st.title)+'</h2>'+
+      '<div class="when">'+esc(st.when||'')+(mins(st)?' · '+fmtMin(mins(st)):'')+'</div>'+
+      lines.map(l=>'<p class="ph">'+esc(l)+'</p>').join('')+
+      '<div class="row"><button class="go" data-run="'+i+'">'+(ok?'Ещё раз':'Старт')+'</button>'+
+      '<button class="tick" data-tick="'+i+'" aria-label="Отметить сделанным">'+(ok?'✓':'○')+'</button>'+
+      (ok?'<span class="badge">Сделано</span>':'')+'</div>'+
+      (st.src?'<div class="src">'+esc(st.src)+'</div>':'')+'</section>';
+  });
+  $('list').innerHTML=html;
+  pushWidget();
+}
+
+/* ---- saving ---- */
+function setDone(id,val){
+  const k=today();const cur={...((days[k]||{}).done||{})};
+  if(val)cur[id]=true;else delete cur[id];
+  const sid=curStage().id;
+  days[k]={date:k,done:cur,stage:sid};LS.set('kp_days',days);render();
+  if(db){const body={date:k,done:cur,stage:sid};writing=writing.then(()=>db.doc('days/'+k).set(body)).catch(e=>note('Не удалось сохранить отметку: '+(e&&e.code||'ошибка')))}
+}
+function note(t){$('state').textContent=t}
+
+$('list').addEventListener('click',e=>{
+  const r=e.target.closest('[data-run]'),t=e.target.closest('[data-tick]');
+  if(r)openRun(+r.dataset.run);
+  if(t){const st=steps()[+t.dataset.tick];setDone(st.id,!doneToday()[st.id])}
+});
+
+/* ---- runner ---- */
+let R=null,ac=null,wake=null;
+function beep(n){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i%2?660:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);o.start(t);o.stop(t+0.5);t+=0.55}}catch(e){}try{navigator.vibrate&&navigator.vibrate(n>1?[300,150,300,150,300]:200)}catch(e){}}
+const AN=window.Android||null;
+function alarmsFor(){const out=[];if(!R||!R.on)return out;let t=R.end;const ps=R.st.parts;
+  for(let i=R.pi;i<ps.length;i++){if(i>R.pi)t+=(+ps[i].min||0)*60000;const last=i===ps.length-1;
+    out.push({at:Math.round(t),title:last?'Готово: '+R.st.title:'Дальше: '+(ps[i+1].name||'следующая часть'),text:last?'Практика закончена. Отметка сделана.':R.st.title,last})}
+  return out}
+async function lockOn(){try{AN&&AN.keepScreen(true);AN&&AN.scheduleAlarms(JSON.stringify(alarmsFor()))}catch(e){}try{wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}}
+function lockOff(){try{AN&&AN.keepScreen(false);AN&&AN.cancelAlarms()}catch(e){}try{wake&&wake.release()}catch(e){}wake=null}
+function showPart(){
+  const st=R.st,p=st.parts[R.pi];
+  $('rPart').textContent=st.parts.length>1?('Часть '+(R.pi+1)+' из '+st.parts.length+': '+(p.name||'')):(p.name||'');
+  const ls=p.lines||[];const br=ls.findIndex(l=>!l.trim());
+  $('rLines').innerHTML=ls.map((l,i)=>l.trim()?'<p class="'+(br>=0&&i>br?'s':'')+'">'+esc(l)+'</p>':'').join('');
+  $('rHint').textContent=p.hint||'';
+}
+function openRun(i){
+  const st=steps()[i];if(!st||!(st.parts||[]).length)return;
+  R={st,pi:0,left:(+st.parts[0].min||0)*60000,end:0,on:false,fin:false};
+  $('run').className='on';$('rTitle').textContent=st.title;$('rMain').textContent='Старт';$('rPause').textContent='Пауза';$('rPause').hidden=true;
+  showPart();tick();
+}
+function tick(){
+  if(!R)return;
+  if(R.on){const l=R.end-Date.now();R.left=Math.max(0,l);
+    if(l<=0){if(R.pi<R.st.parts.length-1){R.pi++;R.left=(+R.st.parts[R.pi].min||0)*60000;R.end=Date.now()+R.left;beep(1);showPart()}else{finish();return}}}
+  const s=Math.ceil(R.left/1000);$('rClock').textContent=Math.floor(s/60)+':'+pad(s%60);
+  const tot=(+R.st.parts[R.pi].min||0)*60000;$('rBar').style.width=(tot?100*(1-R.left/tot):100)+'%';
+}
+function finish(){R.on=false;R.fin=true;R.left=0;tick();$('run').className='on fin';$('rPart').textContent='Готово';$('rMain').textContent='Готово ✓';$('rPause').hidden=true;beep(3);lockOff();setDone(R.st.id,true)}
+setInterval(tick,250);
+$('rMain').onclick=()=>{
+  if(!R)return;
+  if(R.fin){closeRun();return}
+  if(!R.on){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}R.on=true;R.end=Date.now()+R.left;$('rMain').textContent='Завершить';$('rPause').hidden=false;lockOn()}
+  else finish();
+};
+$('rPause').onclick=()=>{if(!R||R.fin)return;if(R.on){R.on=false;R.left=Math.max(0,R.end-Date.now());$('rPause').textContent='Продолжить';lockOff()}else{R.on=true;R.end=Date.now()+R.left;$('rPause').textContent='Пауза';lockOn()}};
+function closeRun(){R=null;lockOff();$('run').className=''}
+$('rClose').onclick=closeRun;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&R.on)lockOn()});
+
+/* ---- editor ---- */
+let E=null;
+const uid=()=>'s'+Math.random().toString(36).slice(2,9);
+function openEdit(){
+  if(db&&!loaded){note('Программа ещё загружается, попробуй через пару секунд.');return}
+  E=JSON.parse(JSON.stringify(steps()));drawEd();$('home').style.display='none';$('edit').className='wrap on';$('msg').textContent='';scrollTo(0,0)
+}
+function drawEd(){
+  $('eds').innerHTML=E.map((st,i)=>'<div class="ed" data-i="'+i+'">'+
+    '<label>Название шага<input data-f="title" value="'+esc(st.title)+'"></label>'+
+    '<div class="two"><label>Когда делать<input data-f="when" value="'+esc(st.when)+'"></label>'+
+    '<label>Время дня<select data-f="slot">'+Object.entries(SLOTS).map(([k,v])=>'<option value="'+k+'"'+(st.slot===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'+
+    '<label>Источник / заметка<input data-f="src" value="'+esc(st.src)+'"></label>'+
+    (st.parts||[]).map((p,j)=>'<div class="pt" data-j="'+j+'">'+
+      '<div class="two"><label>Часть<input data-p="name" value="'+esc(p.name)+'"></label><label>Минуты<input data-p="min" type="number" inputmode="decimal" min="0" step="0.5" value="'+esc(p.min)+'"></label></div>'+
+      '<label>Фразы (по одной на строку)<textarea data-p="lines">'+esc((p.lines||[]).join('\n'))+'</textarea></label>'+
+      '<label>Подсказка внизу экрана<input data-p="hint" value="'+esc(p.hint)+'"></label>'+
+      '<div class="row"><button class="sm del" data-a="delPart">Удалить часть</button></div></div>').join('')+
+    '<div class="row"><button class="sm" data-a="addPart">+ Часть</button><button class="sm" data-a="up" aria-label="Выше">↑</button><button class="sm" data-a="down" aria-label="Ниже">↓</button><button class="sm del" data-a="delStep">Удалить шаг</button></div></div>').join('');
+}
+$('eds').addEventListener('input',e=>{
+  const box=e.target.closest('.ed');if(!box)return;const st=E[+box.dataset.i];
+  if(e.target.dataset.f)st[e.target.dataset.f]=e.target.value;
+  if(e.target.dataset.p){const p=st.parts[+e.target.closest('.pt').dataset.j];const k=e.target.dataset.p;
+    p[k]=k==='lines'?e.target.value.split('\n'):k==='min'?(parseFloat(String(e.target.value).replace(',','.'))||0):e.target.value}
+});
+$('eds').addEventListener('change',e=>{if(e.target.dataset.f==='slot'){const st=E[+e.target.closest('.ed').dataset.i];st.slot=e.target.value}});
+$('eds').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const i=+b.closest('.ed').dataset.i,a=b.dataset.a;
+  if(a==='addPart')E[i].parts.push({name:'',min:1,lines:[],hint:''});
+  if(a==='delPart')E[i].parts.splice(+b.closest('.pt').dataset.j,1);
+  if(a==='delStep'){if(b.dataset.sure){E.splice(i,1)}else{b.dataset.sure=1;b.textContent='Точно удалить?';return}}
+  if(a==='up'&&i>0)[E[i-1],E[i]]=[E[i],E[i-1]];
+  if(a==='down'&&i<E.length-1)[E[i+1],E[i]]=[E[i],E[i+1]];
+  drawEd();
+});
+$('addStep').onclick=()=>{E.push({id:uid(),title:'Новый шаг',when:'',slot:nowSlot(),src:'',parts:[{name:'',min:3,lines:[],hint:''}]});drawEd();window.scrollTo(0,document.body.scrollHeight)};
+$('cancel').onclick=()=>{E=null;$('edit').className='wrap';$('home').style.display=''};
+$('save').onclick=async()=>{
+  const clean=E.map(st=>({...st,parts:(st.parts||[]).map(p=>({...p,lines:(p.lines||[]).map(l=>l.replace(/\s+$/,'')).join('\n').replace(/^\n+|\n+$/g,'').split('\n').filter((l,i,a)=>l||a[i-1])}))}));
+  let body;
+  if(program&&Array.isArray(program.stages)&&program.stages.length){const cs=curStage();body=JSON.parse(JSON.stringify(program));const i=program.stages.findIndex(x=>x.id===cs.id);body.stages[i<0?0:i].steps=clean}else body={steps:clean};
+  body.updatedAt=new Date().toISOString();body.by='app';
+  $('msg').textContent='Сохраняю…';
+  try{ if(db){await db.doc('program/main').set(body)} program=body;LS.set('kp_program',body);E=null;$('edit').className='wrap';$('home').style.display='';render();note(db?'Программа сохранена.':'Сохранено только на этом устройстве.')}
+  catch(err){$('msg').textContent='Не сохранилось: '+(err&&err.code||'ошибка')+'. Попробуй ещё раз.'}
+};
+$('toEdit').onclick=openEdit;
+
+/* ---- data ---- */
+const PROGRAM_URL='https://raw.githubusercontent.com/princelemonsb/practices-app/main/program.json';
+const VERSION_URL='https://raw.githubusercontent.com/princelemonsb/practices-app/main/version.json';
+let lastW='';
+function pushWidget(){
+  if(!AN)return;try{
+  const cs=curStage(),all=stages(),s=steps(),dn=doneToday();
+  const ph=(((s[0]||{}).parts||[])[0]||{}).lines||[];const b=ph.findIndex(l=>!l.trim());
+  const w={date:today(),stage:(all.length>1?'Этап '+(all.indexOf(cs)+1)+' из '+all.length:'')+(+cs.need>0?' · день '+countStage(cs)+' из '+cs.need:''),
+    phrases:(b<0?ph:ph.slice(0,b)).filter(l=>l.trim()).join('\n'),done:s.filter(x=>dn[x.id]).length,total:s.length,streak:streak()};
+  const j=JSON.stringify(w);if(j!==lastW){lastW=j;AN.updateWidget(j)}}catch(e){}
+}
+async function pull(){
+  try{const r=await fetch(PROGRAM_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const p=await r.json();
+    const lt=Date.parse((program&&program.updatedAt)||0)||0,rt=Date.parse(p.updatedAt||0)||0;
+    if(!program||rt>lt){program=p;LS.set('kp_program',p);if(!E)render()}
+    note('');}catch(e){if(!program){try{const r2=await fetch('program.json');program=await r2.json();LS.set('kp_program',program)}catch(e2){}}note('Нет интернета: показываю сохранённую программу.')}
+  loaded=true;if(!E)render();
+}
+async function checkUpdate(){
+  try{if(!AN)return;const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
+    if(+v.versionCode>+AN.versionCode()){$('upd').innerHTML='<section class="step now"><h2>Есть новая версия приложения</h2><p class="note">'+esc(v.notes||'')+'</p><div class="row"><button class="go" id="updGo">Скачать</button></div></section>';
+      $('updGo').onclick=()=>AN.openUrl(String(v.url||''))}}catch(e){}
+}
+/* reminders */
+const remDef={mOn:true,m:'07:00',eOn:true,e:'22:30'};
+function remLoad(){return {...remDef,...(LS.get('kp_rem')||{})}}
+function remShow(){const r=remLoad();$('remMOn').checked=r.mOn;$('remM').value=r.m;$('remEOn').checked=r.eOn;$('remE').value=r.e}
+$('toRem').onclick=()=>{const el=$('rem');el.hidden=!el.hidden;if(!el.hidden){remShow();el.scrollIntoView({behavior:'smooth'})}};
+$('remSave').onclick=()=>{const r={mOn:$('remMOn').checked,m:$('remM').value||'07:00',eOn:$('remEOn').checked,e:$('remE').value||'22:30'};LS.set('kp_rem',r);try{AN&&AN.setReminders(JSON.stringify(r))}catch(e){}$('rem').hidden=true;note('Напоминания сохранены.')};
+if(!LS.get('kp_rem_init')){LS.set('kp_rem_init',1);try{AN&&AN.setReminders(JSON.stringify(remLoad()))}catch(e){}}
+render();
+setInterval(()=>{if(!R&&!E)render()},60000);
+pull();checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!R&&!E)pull()}});
+}
+</script>
+</body>
+</html>
