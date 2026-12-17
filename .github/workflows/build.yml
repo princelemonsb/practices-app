@@ -19,20 +19,15 @@ jobs:
         run: |
           echo "VERSION_CODE=$(python3 -c "import json;print(json.load(open('version.json'))['versionCode'])")" >> $GITHUB_ENV
           echo "VERSION_NAME=$(python3 -c "import json;print(json.load(open('version.json'))['versionName'])")" >> $GITHUB_ENV
-      - name: Keystore
-        env: { KS: '${{ secrets.KEYSTORE_B64 }}' }
-        run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > $RUNNER_TEMP/release.jks; echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV; fi
       - name: Build
-        env: { KEYSTORE_PASS: '${{ secrets.KEYSTORE_PASS }}' }
         run: |
           cp program.json app/src/main/assets/program.json
           gradle --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk practices.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk practices-unsigned.apk
       - uses: actions/upload-artifact@v4
-        with: { name: practices-apk, path: practices.apk }
-      - name: Release
+        with: { name: practices-apk, path: practices-unsigned.apk }
+      - name: Unsigned prerelease
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          TAG="v${VERSION_NAME}-${VERSION_CODE}"
-          gh release create "$TAG" practices.apk --title "Практики $VERSION_NAME" --notes "Сборка $VERSION_CODE" --latest
+          TAG="build-${VERSION_CODE}-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" practices-unsigned.apk --prerelease --title "Сборка $TAG (не подписана)" --notes "Неподписанная сборка. Подписанный APK публикуется отдельно."
