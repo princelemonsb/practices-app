@@ -51,14 +51,20 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "Android")
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         web.setBackgroundColor(if (night) 0xFF141632.toInt() else 0xFFFFF7EF.toInt())
+        val fs = resources.configuration.fontScale
+        web.settings.textZoom = (minOf(fs, 1.15f) * 100).toInt()
+        val root = android.widget.FrameLayout(this)
+        root.setBackgroundColor(if (night) 0xFF141632.toInt() else 0xFFFFF7EF.toInt())
+        root.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
         if (Build.VERSION.SDK_INT >= 30) {
-            web.setOnApplyWindowInsetsListener { v, insets ->
+            root.setOnApplyWindowInsetsListener { v, insets ->
                 val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
                 v.setPadding(b.left, b.top, b.right, b.bottom)
                 WindowInsets.CONSUMED
             }
         }
-        setContentView(web)
+        setContentView(root)
+        root.requestApplyInsets()
         if (Build.VERSION.SDK_INT >= 30) {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)

@@ -32,6 +32,7 @@ header.hero .in{max-width:640px;margin:0 auto}
 .step h2{margin:0;font-size:21px;line-height:1.2}
 .when{color:var(--mute);font-size:15px;margin:4px 0 10px}
 .ph{font-size:18px;font-weight:500;color:var(--acc2);margin:2px 0}
+.row button{line-height:1.2}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .go{background:var(--acc);color:#fff;font-size:19px;flex:1 1 160px;min-height:56px}
 .ghost{background:transparent;border:2px solid var(--line)}
@@ -72,14 +73,14 @@ header.hero .in{max-width:640px;margin:0 auto}
 .two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
 .sm{min-height:44px;padding:0 12px;font-size:15px;background:transparent;border:2px solid var(--line)}
 .del{color:#d4452c}
-.bar2{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;border-top:2px solid var(--line)}
-.bar2 button{flex:1}
+.bar2{position:sticky;bottom:0;flex-wrap:wrap;background:var(--bg);padding:12px 0;display:flex;gap:10px;border-top:2px solid var(--line)}
+.bar2 button{flex:1 1 120px;line-height:1.2;padding:10px 14px}
 .save{background:var(--acc);color:#fff}
 #rem input[type=time]{font-size:18px;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);margin:6px 0 10px}
 .rr{display:flex;gap:10px;align-items:center;font-size:18px;margin-top:8px}.rr input{width:24px;height:24px}
 #msg{font-size:14px;color:var(--mute);min-height:20px;margin-top:10px}
 .foot{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-.foot button{flex:1}
+.foot button{flex:1 1 150px;padding:10px 14px;line-height:1.2}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -99,7 +100,7 @@ header.hero .in{max-width:640px;margin:0 auto}
 <div id="list"><p class="note">Загружаю программу…</p></div>
 <p id="state" class="note"></p>
 <div id="plan"></div>
-<div class="foot"><button class="ghost" id="toEdit">Изменить программу</button><button class="ghost" id="toRem">Напоминания</button><button class="ghost" id="refresh">Обновить</button></div>
+<div class="foot"><button class="ghost" id="toEdit">Изменить программу</button><button class="ghost" id="refresh">Обновить</button></div>
 <section class="step" id="rem" hidden>
 <h2>Напоминания</h2>
 <p class="note" style="margin:6px 0">Уведомление в это время каждый день.</p>
@@ -328,7 +329,7 @@ async function checkUpdate(manual){
 const remDef={mOn:false,m:'07:00',eOn:false,e:'22:30'};
 function remLoad(){return {...remDef,...(LS.get('kp_rem')||{})}}
 function remShow(){const r=remLoad();$('remMOn').checked=r.mOn;$('remM').value=r.m;$('remEOn').checked=r.eOn;$('remE').value=r.e}
-$('toRem').onclick=()=>{const el=$('rem');el.hidden=!el.hidden;if(!el.hidden){remShow();el.scrollIntoView({behavior:'smooth'})}};
+if($('toRem'))$('toRem').onclick=()=>{const el=$('rem');el.hidden=!el.hidden;if(!el.hidden){remShow();el.scrollIntoView({behavior:'smooth'})}};
 $('remSave').onclick=()=>{const r={mOn:$('remMOn').checked,m:$('remM').value||'07:00',eOn:$('remEOn').checked,e:$('remE').value||'22:30'};LS.set('kp_rem',r);try{AN&&AN.setReminders(JSON.stringify(r))}catch(e){}$('rem').hidden=true;note('Напоминания сохранены.')};
 if(!LS.get('kp_rem_init')){LS.set('kp_rem_init',1);try{AN&&AN.setReminders(JSON.stringify(remLoad()))}catch(e){}}
 render();
