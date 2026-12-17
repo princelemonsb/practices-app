@@ -97,6 +97,7 @@ header.hero .in{max-width:640px;margin:0 auto}
 <p id="stage" style="margin:12px 0 0;font-size:15px;opacity:.95"></p>
 </div></header>
 <main class="wrap">
+<div id="upd"></div>
 <div id="list"><p class="note">Загружаю программу…</p></div>
 <p id="state" class="note"></p>
 <div id="plan"></div>
@@ -108,7 +109,6 @@ header.hero .in{max-width:640px;margin:0 auto}
 <label class="rr"><input type="checkbox" id="remEOn"> Вечер</label> <input type="time" id="remE" value="22:30">
 <div class="row"><button class="go" id="remSave">Сохранить</button></div>
 </section>
-<div id="upd"></div>
 </main>
 </div>
 
@@ -320,10 +320,10 @@ async function pull(){
 }
 window.onUpd=t=>{const b=$('updGo');if(b){b.textContent=t;if(/Не получилось|Открываю/.test(t))b.disabled=false}};
 async function checkUpdate(manual){
-  try{if(!AN)return;const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
+  try{if(!AN)return false;const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const v=await r.json();
     if(+v.versionCode>+AN.versionCode()){$('upd').innerHTML='<section class="step now"><h2>Есть новая версия приложения</h2><p class="note">'+esc(v.notes||'')+'</p><div class="row"><button class="go" id="updGo">Обновить приложение</button></div></section>';
-      $('updGo').onclick=()=>{$('updGo').disabled=true;(AN.installUpdate?AN.installUpdate(String(v.url||'')):AN.openUrl(String(v.url||'')))}}
-    else if(manual)note('Установлена последняя версия приложения.')}catch(e){}
+      $('updGo').onclick=()=>{$('updGo').disabled=true;(AN.installUpdate?AN.installUpdate(String(v.url||'')):AN.openUrl(String(v.url||'')))};return true}
+    }catch(e){return null}return false
 }
 /* reminders */
 const remDef={mOn:false,m:'07:00',eOn:false,e:'22:30'};
@@ -335,7 +335,7 @@ if(!LS.get('kp_rem_init')){LS.set('kp_rem_init',1);try{AN&&AN.setReminders(JSON.
 render();
 setInterval(()=>{if(!R&&!E)render()},60000);
 pull();checkUpdate();
-$('refresh').onclick=async()=>{note('Проверяю…');await pull();await checkUpdate(true);if(!$('state').textContent||$('state').textContent==='Проверяю…')note('Программа обновлена.')};
+$('refresh').onclick=async()=>{const b=$('refresh');b.disabled=true;b.textContent='Проверяю…';await pull();const has=await checkUpdate(true);b.disabled=false;b.textContent=has===null?'Нет интернета, попробуй позже':has?'Есть новая версия — смотри наверху':'Всё актуально';if(has)$('upd').scrollIntoView({behavior:'smooth'});setTimeout(()=>{b.textContent='Обновить'},4000)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!R&&!E)pull()}});
 }
 </script>
