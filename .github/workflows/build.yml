@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['program.json', 'version.json', 'README.md']
+    paths-ignore: ['program.json', 'version.json', 'README.md', 'dist/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,5 +29,6 @@ jobs:
       - name: Unsigned prerelease
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
+          gh release delete v1.0-1 --cleanup-tag -y || true
           TAG="build-${VERSION_CODE}-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" practices-unsigned.apk --prerelease --title "Сборка $TAG (не подписана)" --notes "Неподписанная сборка. Подписанный APK публикуется отдельно."

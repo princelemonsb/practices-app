@@ -4,4 +4,6 @@ Android-приложение для ежедневных практик: шаг�
 
 - `program.json` — программа. Приложение подтягивает её при каждом открытии.
 - `version.json` — номер версии; при изменении кода поднять `versionCode`.
-- Скачать: https://github.com/princelemonsb/practices-app/releases/latest/download/practices.apk
+- Скачать: https://github.com/princelemonsb/practices-app/raw/main/dist/practices.apk
+
+APK в `dist/` подписан ключом приложения; сборка в Actions выпускает неподписанный APK (prerelease), подпись делается отдельно.
