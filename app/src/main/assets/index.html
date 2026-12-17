@@ -322,7 +322,7 @@ async function checkUpdate(){
       $('updGo').onclick=()=>AN.openUrl(String(v.url||''))}}catch(e){}
 }
 /* reminders */
-const remDef={mOn:true,m:'07:00',eOn:true,e:'22:30'};
+const remDef={mOn:false,m:'07:00',eOn:false,e:'22:30'};
 function remLoad(){return {...remDef,...(LS.get('kp_rem')||{})}}
 function remShow(){const r=remLoad();$('remMOn').checked=r.mOn;$('remM').value=r.m;$('remEOn').checked=r.eOn;$('remE').value=r.e}
 $('toRem').onclick=()=>{const el=$('rem');el.hidden=!el.hidden;if(!el.hidden){remShow();el.scrollIntoView({behavior:'smooth'})}};
