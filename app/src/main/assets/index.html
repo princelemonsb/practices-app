@@ -98,6 +98,7 @@ header.hero .in{max-width:640px;margin:0 auto}
 </div></header>
 <main class="wrap">
 <div id="upd"></div>
+<div id="fix"></div>
 <div id="list"><p class="note">Загружаю программу…</p></div>
 <p id="state" class="note"></p>
 <div id="plan"></div>
@@ -150,16 +151,18 @@ function fullFor(k,stg){const d=(days[k]||{}).done||{};const s=(stg&&stg.steps)|
 function countStage(stg){return Object.keys(days).filter(k=>days[k]&&days[k].stage===stg.id&&fullFor(k,stg)).length}
 function curStage(){const all=stages();const t=days[today()];if(t&&t.stage&&stById(t.stage))return stById(t.stage);for(const x of all){if(!(+x.need>0)||countStage(x)<+x.need)return x}return all[all.length-1]}
 function steps(){return curStage().steps||[]}
-function today(){return dkey(new Date())}
+const SHIFT_H=4; // день практик заканчивается в 04:00, а не в полночь
+function pday(){return new Date(Date.now()-SHIFT_H*3600000)}
+function today(){return dkey(pday())}
 function doneToday(){return (days[today()]||{}).done||{}}
 function fullDay(k){const r=days[k];return fullFor(k,(r&&r.stage&&stById(r.stage))||curStage())}
-function streak(){let n=0;const d=new Date();if(!fullDay(dkey(d)))d.setDate(d.getDate()-1);while(fullDay(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
-function nowSlot(){const h=new Date().getHours();return h<12?'morning':h<18?'day':'evening'}
+function streak(){let n=0;const d=pday();if(!fullDay(dkey(d)))d.setDate(d.getDate()-1);while(fullDay(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function nowSlot(){const h=new Date().getHours();if(h<SHIFT_H)return 'evening';return h<12?'morning':h<18?'day':'evening'}
 function mins(st){return (st.parts||[]).reduce((a,p)=>a+(+p.min||0),0)}
 function fmtMin(m){return (Math.round(m*10)/10).toString().replace('.',',')+' мин'}
 
 function render(){
-  const d=new Date();
+  const d=pday();
   $('today').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   const s=steps(),dn=doneToday();
   $('streak').textContent=streak();
@@ -167,7 +170,7 @@ function render(){
   const all=stages(),cs=curStage(),ci=all.indexOf(cs);
   $('stage').textContent=all.length>1||cs.title?('Этап '+(ci+1)+' из '+all.length+(cs.title?': '+cs.title:'')+(+cs.need>0?' · засчитано '+countStage(cs)+' из '+cs.need+' дней':'')):'';
   $('plan').innerHTML=all.length>1?'<div class="slot">Вся программа</div>'+all.map((x,i)=>{const n=countStage(x),ph=((x.steps||[])[0]?.parts||[])[0]?.lines||[];const b=ph.findIndex(l=>!l.trim());return '<section class="step'+(x===cs?' now':'')+'"><h2>Этап '+(i+1)+(x.title?': '+esc(x.title):'')+'</h2><div class="when">'+(x===cs?'Сейчас · ':i<ci?'Пройден · ':'')+(+x.need>0?'засчитано '+n+' из '+esc(x.need)+' дней':'без срока')+'</div>'+(b<0?ph:ph.slice(0,b)).filter(l=>l.trim()).map(l=>'<p class="ph">'+esc(l)+'</p>').join('')+(x.note?'<div class="src">'+esc(x.note)+'</div>':'')+'</section>'}).join(''):'';
-  let w='';for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);w+='<i class="'+(fullDay(dkey(x))?'y':'')+'" title="'+dkey(x)+'"></i>'}
+  let w='';for(let i=6;i>=0;i--){const x=pday();x.setDate(x.getDate()-i);w+='<i class="'+(fullDay(dkey(x))?'y':'')+'" title="'+dkey(x)+'"></i>'}
   $('week').innerHTML=w;
   if(!s.length){$('list').innerHTML='<p class="note">'+(loaded?'Программа пока пустая. Нажми «Изменить программу», чтобы добавить шаги.':'Загружаю программу…')+'</p>';return}
   const slot=nowSlot();const first=s.find(x=>x.slot===slot&&!dn[x.id]);
@@ -189,15 +192,29 @@ function render(){
   });
   $('list').innerHTML=html;
   pushWidget();
+  showFix();
 }
+/* старые отметки: вечер, отмеченный после полуночи, мог попасть на следующую дату */
+function fixCands(){if(LS.get('kp_fix_done'))return [];const out=[];
+  for(const k of Object.keys(days).sort()){const d=days[k];if(!d||!d.done||!d.done.night||(d.at&&d.at.night))continue;
+    const p=new Date(k+'T12:00:00');p.setDate(p.getDate()-1);const pk=dkey(p);const pd=days[pk];
+    if(pd&&pd.done&&pd.done.wake&&!pd.done.night)out.push([k,pk])}
+  return out}
+const fd=k=>new Date(k+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+function showFix(){const el=$('fix');if(!el)return;const c=fixCands();if(!c.length){el.innerHTML='';return}
+  el.innerHTML='<section class="step now"><h2>Вечер после полуночи</h2><p class="note">Раньше вечер, отмеченный после 00:00, записывался на следующую дату. Отметь, какие вечера на самом деле были после полуночи, их перенесу на предыдущий день:</p>'+c.map(([k,pk],i)=>'<label style="display:block;margin:8px 0"><input type="checkbox" data-fx="'+i+'" checked> вечер '+fd(pk)+' (сейчас стоит на '+fd(k)+')</label>').join('')+'<div class="row"><button class="go" id="fixGo">Перенести отмеченные</button><button id="fixNo">Ничего не переносить</button></div></section>';
+  $('fixGo').onclick=()=>{const sel=c.filter((_,i)=>el.querySelector('[data-fx="'+i+'"]').checked);for(const [k,pk] of sel){const d=days[k],pd=days[pk];pd.done={...pd.done,night:true};const nd={...d.done};delete nd.night;d.done=nd;
+      if(db){db.doc('days/'+pk).set({...pd}).catch(()=>{});db.doc('days/'+k).set({...d}).catch(()=>{})}}
+    LS.set('kp_days',days);LS.set('kp_fix_done',sel.length?sel:1);render()};
+  $('fixNo').onclick=()=>{LS.set('kp_fix_done',1);render()}}
 
 /* ---- saving ---- */
 function setDone(id,val){
   const k=today();const cur={...((days[k]||{}).done||{})};
   if(val)cur[id]=true;else delete cur[id];
-  const sid=curStage().id;
-  days[k]={date:k,done:cur,stage:sid};LS.set('kp_days',days);render();
-  if(db){const body={date:k,done:cur,stage:sid};writing=writing.then(()=>db.doc('days/'+k).set(body)).catch(e=>note('Не удалось сохранить отметку: '+(e&&e.code||'ошибка')))}
+  const sid=curStage().id;const at={...((days[k]||{}).at||{})};if(val)at[id]=new Date().toISOString();else delete at[id];
+  days[k]={date:k,done:cur,stage:sid,at};LS.set('kp_days',days);render();
+  if(db){const body={date:k,done:cur,stage:sid,at};writing=writing.then(()=>db.doc('days/'+k).set(body)).catch(e=>note('Не удалось сохранить отметку: '+(e&&e.code||'ошибка')))}
 }
 function note(t){$('state').textContent=t}
 

@@ -21,7 +21,7 @@ class PracticeWidget : AppWidgetProvider() {
 
         fun draw(c: Context, m: AppWidgetManager, ids: IntArray) {
             val d = try { JSONObject(c.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("data", "{}")!!) } catch (_: Exception) { JSONObject() }
-            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(System.currentTimeMillis() - 4 * 3600_000L))
             val sameDay = d.optString("date") == today
             val done = if (sameDay) d.optInt("done", 0) else 0
             val total = d.optInt("total", 0)
