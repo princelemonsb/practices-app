@@ -1,1 +1,6 @@
-{"versionCode": 5, "versionName": "1.4", "url": "https://github.com/princelemonsb/practices-app/raw/66f9fff74cd15ffc67e597262dacd0ade9dfd989/dist/practices.apk", "notes": "Карточка обновления теперь сверху, кнопка «Обновить» показывает результат."}
+{
+  "versionCode": 6,
+  "versionName": "1.5",
+  "url": "https://github.com/princelemonsb/practices-app/raw/b100c511434e2f9881e298950a25c52b6267ccb9/dist/practices.apk",
+  "notes": "Вечер, сделанный до 04:00, засчитывается за прошедший день. Старые отметки после полуночи можно перенести."
+}
